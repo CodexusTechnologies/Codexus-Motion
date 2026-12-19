@@ -96,7 +96,6 @@ jobs:
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - run: npm run build
       - name: Create Android project
@@ -124,6 +123,7 @@ jobs:
       - name: Build APK
         working-directory: android
         run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           BT=$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
