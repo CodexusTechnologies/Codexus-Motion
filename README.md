@@ -282,13 +282,7 @@ npm run dev          # open the editor in your browser
 npm run desktop      # run the desktop app
 ```
 
-Creating installers, signing for the stores and building the mobile and HarmonyOS apps are covered step by step in [docs/BUILDING.md](docs/BUILDING.md). Publishing a new version is one command:
-
-```bash
-git tag v1.0.1 && git push origin v1.0.1
-```
-
-GitHub Actions then builds Windows, macOS, Linux, Android, iOS and HarmonyOS packages and attaches them to a new release, so the download links above always point to the newest version.
+Creating installers, signing for the stores and building the mobile and HarmonyOS apps are covered step by step in [docs/BUILDING.md](docs/BUILDING.md). Publishing a new version takes one step: raise `"version"` in `package.json` and push to `main`. GitHub Actions then builds Windows, macOS, Linux, Android, iOS and HarmonyOS packages and attaches them to a new release, so the download links above always point to the newest version.
 
 ---
 

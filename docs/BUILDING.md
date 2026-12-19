@@ -36,15 +36,15 @@ Useful scripts:
 
 Two workflows live in `.github/workflows/`:
 
-* **release.yml** builds Windows, macOS, Linux, Android, iOS and HarmonyOS packages. It runs when a version tag is pushed and publishes everything on the Releases page.
+* **release.yml** builds Windows, macOS, Linux, Android, iOS and HarmonyOS packages and publishes them on the Releases page. It runs whenever the version in `package.json` changes on `main`, when a version tag is pushed, or by hand from the Actions tab.
 * **web.yml** publishes the browser version to GitHub Pages on every push to `main`.
 
 Publish a new version:
 
 ```bash
-# update "version" in package.json first
-git tag v1.0.1
-git push origin v1.0.1
+npm version 1.0.1 --no-git-tag-version   # or edit "version" in package.json
+git commit -am "Release 1.0.1"
+git push
 ```
 
 One time setting for the web version: open **Settings, Pages** in the repository and set **Source** to **GitHub Actions**.
