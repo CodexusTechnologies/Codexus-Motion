@@ -1,0 +1,114 @@
+{
+  "name": "codexus-motion",
+  "productName": "Codexus Motion",
+  "version": "1.0.0",
+  "description": "Codexus Motion by Codexus Technologies. A professional video editor for Windows, macOS, Android, iOS, HarmonyOS and the web.",
+  "author": {
+    "name": "Codexus Technologies",
+    "url": "https://github.com/CodexusTechnologies"
+  },
+  "homepage": "https://github.com/CodexusTechnologies/Codexus-Motion",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "mobile:sync": "npm run build && npx cap sync",
+    "harmony:sync": "vite build --mode harmony"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  },
+  "build": {
+    "appId": "tech.codexus.motion",
+    "productName": "Codexus Motion",
+    "copyright": "Copyright 2026 Codexus Technologies",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "cxmotion",
+        "name": "Codexus Motion Project",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icons/icon.ico",
+      "artifactName": "Codexus-Motion-Setup-Windows-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Codexus Motion",
+      "installerIcon": "build/icons/icon.ico",
+      "uninstallerIcon": "build/icons/icon.ico"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.video",
+      "icon": "build/icons/icon.png",
+      "artifactName": "Codexus-Motion-macOS-Universal.${ext}",
+      "hardenedRuntime": false,
+      "identity": null
+    },
+    "dmg": {
+      "title": "Codexus Motion"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icons/icon.png",
+      "artifactName": "Codexus-Motion-Linux-x64.${ext}"
+    }
+  }
+}

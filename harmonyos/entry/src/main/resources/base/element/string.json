@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "Codexus Motion video editor" },
+    { "name": "ability_desc", "value": "Edit videos with Codexus Motion" },
+    { "name": "app_name", "value": "Codexus Motion" }
+  ]
+}

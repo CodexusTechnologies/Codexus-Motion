@@ -1,0 +1,15 @@
+{
+  "appId": "tech.codexus.motion",
+  "appName": "Codexus Motion",
+  "webDir": "dist",
+  "backgroundColor": "#0d0f1c",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0d0f1c"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0d0f1c",
+    "preferredContentMode": "mobile"
+  }
+}
