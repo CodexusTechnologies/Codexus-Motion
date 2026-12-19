@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+Fixed
+* MP4 export now uses the avc3 H.264 format, which keeps recordings stable on the newest Chrome and Edge
+
 ## 1.1.0
 
 New

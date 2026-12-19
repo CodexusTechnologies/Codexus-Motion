@@ -11,6 +11,10 @@ export interface ExportFormat {
 }
 
 const CANDIDATES: ExportFormat[] = [
+  // avc3 keeps codec settings in the stream, which Chrome needs for stable MP4 recording
+  { id: 'mp4avc3', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc3.640028,mp4a.40.2', ext: 'mp4' },
+  { id: 'mp4avc3o', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc3.640028,opus', ext: 'mp4' },
+  { id: 'mp4avc3b', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc3.42E01F,mp4a.40.2', ext: 'mp4' },
   { id: 'mp4h264', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc1.640028,mp4a.40.2', ext: 'mp4' },
   { id: 'mp4h264b', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', ext: 'mp4' },
   { id: 'mp4h264c', label: 'MP4 (H.264)', mime: 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', ext: 'mp4' },
