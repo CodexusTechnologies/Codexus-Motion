@@ -287,23 +287,6 @@ AI captions need an internet connection the first time, to download the speech m
 
 ---
 
-## The Codexus Motion icon
-
-<img src="assets/brand/codexus-motion-icon-256.png" alt="Codexus Motion icon" width="128" align="right">
-
-The icon tells the product story in one glance.
-
-* **The clapperboard** stands for filmmaking and storytelling.
-* **The play button** stands for the moment a viewer presses play on your finished video.
-* **The progress bar and playhead** under it are the timeline, the heart of every edit.
-* **The pink to violet gradient** (`#F149A7` to `#A322EA`) gives the app its energy and is used for every primary button and highlight inside Codexus Motion.
-* **The deep navy tile** (`#161929`) is the same color as the editor workspace, so the icon and the app feel like one.
-* **The round badge** carries the Codexus Technologies mark in navy (`#020181`) and cyan, signing every product the company makes.
-
-The full interface palette is taken directly from the icon, which is why the editor, the installers and the store listings all look like one family. Every platform icon and splash screen is generated from this single file by [`scripts/gen-brand-assets.py`](scripts/gen-brand-assets.py).
-
----
-
 ## Repository structure
 
 ```text
