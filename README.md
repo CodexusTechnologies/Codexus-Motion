@@ -30,6 +30,7 @@ It was built with one vision: to become the video editor that creators everywher
 * **Private by design.** Your footage never leaves your device. No account, no upload, no waiting in a cloud queue.
 * **Clean exports.** Up to 4K, up to 60 frames per second, and never a watermark.
 * **Works offline.** Once installed, Codexus Motion keeps working on a plane, on location or anywhere without a signal.
+* **AI built in.** Automatic captions with word by word highlighting and one tap background removal, both running privately on your own device.
 
 ### Made with Codexus Motion
 
@@ -126,6 +127,49 @@ Everything sits on one screen: your media library on the left, a live preview in
 * **Unlimited undo and redo** with a full history.
 * **Direct manipulation:** drag, scale and rotate any layer straight on the preview, with center guides and rotation snapping.
 
+### AI auto captions
+
+<img src="docs/images/screenshot-captions.png" alt="Auto captions in Codexus Motion">
+
+Press **Auto captions** and Codexus Motion listens to your timeline, writes every line with exact timing and places it on a dedicated Captions track. The spoken word lights up as it is said, the way viewers expect on Reels, Shorts and TikTok.
+
+* **Over 15 languages** including English, Sinhala, Tamil, Hindi, Spanish, French, Arabic, Chinese and Japanese, or automatic detection.
+* **Three quality levels** so you can choose speed or accuracy.
+* **Four caption looks** (Clean, Bold Pop, Boxed, Plain) and every caption stays fully editable: fix a word, change the font, recolor the highlight.
+* **Private:** the speech model runs on your device. Your audio is never uploaded. The model downloads once, the first time you use it.
+
+### Remove background with AI
+
+Switch on **Remove background** in the **Cutout** tab and people are separated from their surroundings automatically, frame by frame, with no green screen. Drop any video or photo underneath for an instant studio, travel or product backdrop. The AI model ships inside Codexus Motion and works completely offline.
+
+### Effects, masks and creative tools
+
+<img src="docs/images/screenshot-effects.png" alt="Video effects in Codexus Motion">
+
+* **Video effects:** Shake, Glitch, VHS, RGB Split, Pixelate, Film Grain, Invert, Sharpen and Earthquake, each adjustable with its own sliders.
+* **Masks:** Circle, Rectangle, Linear, Band, Heart and Star, with position, size, rotation, feather and invert.
+* **Crop** freely or to 16:9, 9:16, 1:1 and 4:5 in one tap, plus **mirror**, **flip** and **rotate 90°**.
+* **Freeze frame** holds any moment as a still, right inside the timeline.
+* **Copy style and paste style** moves filters, effects and transitions from one clip to many.
+
+<img src="docs/images/screenshot-mask.png" alt="Heart mask in Codexus Motion">
+
+### Stickers and shapes
+
+<img src="docs/images/screenshot-stickers.png" alt="Stickers and shapes in Codexus Motion">
+
+32 expressive stickers and 8 shapes (square, rounded, circle, triangle, star, heart, arrow and line) with fill, outline and size controls. New layers land exactly at the playhead and get their own track automatically when the current one is busy.
+
+### Audio studio
+
+<img src="docs/images/screenshot-audio-tools.png" alt="Audio tools in Codexus Motion">
+
+* **Record voiceover** straight into the timeline while your edit plays.
+* **Enhance voice** for clear, present speech and **Reduce noise** to remove rumble, hum and hiss.
+* **Voice effects:** Echo, Hall, Radio, Phone, Megaphone and Underwater.
+* **Beat sync:** Codexus Motion finds the beats in your music and places markers on them, so every cut snaps to the rhythm.
+* **Export audio only** as a high quality WAV file, for podcasts and music edits.
+
 ### Filters and color grading
 
 <img src="docs/images/screenshot-filters.png" alt="Filters panel and color adjustments in Codexus Motion">
@@ -170,18 +214,22 @@ On a phone the layout adapts automatically: a large preview, a touch friendly ti
 | :--- | :--- |
 | **Editing** | Magnetic main track, unlimited overlay, text and audio tracks, split, trim, duplicate, delete, reorder, move between tracks, snapping, markers, timeline zoom, track mute, hide and lock |
 | **Media** | Import video, audio and images by button or drag and drop, filmstrip thumbnails, waveforms, automatic relinking by file name |
+| **AI** | Auto captions with word highlighting in over 15 languages, AI background removal, beat detection |
 | **Text and titles** | 8 ready made styles, 8 font families, size, weight, italic, alignment, fill, stroke, shadow, background box, multi line text |
+| **Stickers and shapes** | 32 stickers, 8 shapes with fill, outline and size |
 | **Text animation** | Fade, Pop, Typewriter, Rise and Bounce |
 | **Transitions and motion** | Fade, Slide Left, Slide Right, Slide Up, Zoom, Wipe, Spin and Blur, for both the start and the end of any clip, with adjustable duration |
 | **Keyframes** | Position, scale, rotation and opacity with eased interpolation |
 | **Color** | 14 looks plus brightness, contrast, saturation, temperature, hue, blur, vignette, sepia and mono |
-| **Compositing** | Chroma key, opacity, Fit, Fill and Stretch layouts, blend modes (Screen, Multiply, Overlay, Lighten, Darken, Difference), solid color clips, canvas background color |
-| **Audio** | Per clip volume up to 200 percent, mute, fade in, fade out, extract audio from video, music and voice tracks |
-| **Speed** | 0.1x to 8x with presets from 0.25x to 4x |
+| **Effects** | Shake, Glitch, VHS, RGB Split, Pixelate, Film Grain, Invert, Sharpen, Earthquake |
+| **Masks and crop** | Circle, Rectangle, Linear, Band, Heart and Star masks with feather and invert, free crop, ratio crop, mirror, flip, rotate 90° |
+| **Compositing** | AI background removal, chroma key, opacity, Fit, Fill and Stretch layouts, blend modes (Screen, Multiply, Overlay, Lighten, Darken, Difference), solid color clips, canvas background color |
+| **Audio** | Voiceover recording, enhance voice, reduce noise, 6 voice effects, volume up to 200 percent, fades, extract audio, beat markers, WAV export |
+| **Speed** | 0.1x to 8x with presets from 0.25x to 4x, freeze frame |
 | **Projects** | Automatic saving on the device, session restore after closing, project files (.cxmotion) to move work between devices |
 | **Export** | Up to 4K and 60 fps, MP4 or WebM, quality presets, PNG frame snapshots |
 | **Platforms** | Windows, macOS, Linux, Android, iOS, iPadOS, HarmonyOS and every modern browser |
-| **Workflow** | Keyboard shortcuts, touch gestures, responsive layout from phone to ultrawide monitor, offline use |
+| **Workflow** | Copy and paste style, keyboard shortcuts, touch gestures, responsive layout from phone to ultrawide monitor, offline use |
 
 ---
 
@@ -207,6 +255,8 @@ On a phone the layout adapts automatically: a large preview, a touch friendly ti
 | Undo | `Ctrl + Z` | `⌘ + Z` |
 | Redo | `Ctrl + Shift + Z` or `Ctrl + Y` | `⌘ + Shift + Z` |
 | Keyframe at playhead | `K` | `K` |
+| Copy style | `Ctrl + Alt + C` | `⌘ + Option + C` |
+| Paste style | `Ctrl + Alt + V` | `⌘ + Option + V` |
 | Add or remove marker | `M` | `M` |
 | Previous or next frame | `←` `→` | `←` `→` |
 | Jump one second | `Shift + ←` `Shift + →` | `Shift + ←` `Shift + →` |
@@ -228,6 +278,8 @@ On a phone the layout adapts automatically: a large preview, a touch friendly ti
 | **Browser** | Latest Chrome, Edge, Safari or Firefox | Chrome or Edge for MP4 export |
 
 Export renders in real time, so a one minute video takes about one minute. Keep the app open and visible while it renders.
+
+AI captions need an internet connection the first time, to download the speech model (40 MB to 250 MB depending on the quality you pick). After that, captions are created on the device. Background removal works offline from the start.
 
 ---
 
@@ -272,6 +324,10 @@ Codexus-Motion/
 
 ---
 
+## Quality
+
+Every change to Codexus Motion is checked by an automated suite of 36 end to end tests that run the real editor in Chrome. They import media, drag and trim clips on the timeline, play the edit, read back rendered pixels to confirm that filters, chroma key, masks, effects, crop, captions and transitions look right, and decode exported video and audio files to confirm their size and length. The suite runs on GitHub before every release; run it yourself with `npm test`.
+
 ## For developers
 
 ```bash
@@ -290,13 +346,13 @@ Creating installers, signing for the stores and building the mobile and HarmonyO
 
 The vision for Codexus Motion is to become the most loved and most used video editor in the world. These are the next milestones on that path:
 
-* Automatic captions from speech, in many languages
-* One tap background removal without a green screen
-* Beat detection that places cuts on the music automatically
 * Template gallery for Reels, Shorts, ads and intros
-* Stickers, shapes and animated overlays library
-* Voice over recording and noise reduction
 * Speed curves and reverse playback
+* Cross dissolve transitions between overlapping clips
+* AI auto reframe that follows the subject when changing ratio
+* Text to speech voices
+* Keyframes for color, effects and volume
+* Frame accurate export that runs faster than real time
 * Cloud project sync between devices for teams
 
 ---

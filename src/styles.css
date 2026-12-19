@@ -1592,3 +1592,109 @@ kbd {
 .mobile .mcard .add {
   inset: auto;
 }
+
+/* ---------- additions in 1.1 ---------- */
+.import.ai svg {
+  background: linear-gradient(135deg, #00e5ff, #a322ea);
+}
+.import.rec {
+  border-color: #ff4d6d;
+  background: rgba(255, 77, 109, 0.12);
+}
+.import.rec svg,
+.icon.rec {
+  background: #ff4d6d;
+  color: #fff;
+  animation: pulse 1.2s infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.stickers button {
+  font-size: 26px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--bg2);
+}
+.stickers button:hover {
+  background: var(--bg3);
+  transform: scale(1.08);
+}
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.shapes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-radius: 10px;
+  background: var(--bg2);
+  font-size: 11px;
+  color: var(--muted);
+}
+.shapes button:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+.shp {
+  width: 30px;
+  height: 30px;
+  background: var(--grad);
+}
+.shp-rounded {
+  border-radius: 8px;
+}
+.shp-circle {
+  border-radius: 50%;
+}
+.shp-triangle {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.shp-star {
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.shp-heart {
+  clip-path: path('M15 27 C2 18 0 9 7 4 C11 1 14 4 15 7 C16 4 19 1 23 4 C30 9 28 18 15 27Z');
+}
+.shp-arrow {
+  clip-path: polygon(0 38%, 60% 38%, 60% 10%, 100% 50%, 60% 90%, 60% 62%, 0 62%);
+}
+.shp-line {
+  height: 5px;
+  margin: 12px 0;
+}
+.clip.c-shape {
+  background: linear-gradient(90deg, #6d28d9, #8a4bff);
+}
+.err {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 77, 109, 0.14);
+  color: #ff9db0;
+  margin-bottom: 8px;
+}
+.insp-head .icon {
+  width: 28px;
+  height: 28px;
+}
+.m-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-tabs button {
+  min-width: 64px;
+}
+.sheet .stickers {
+  grid-template-columns: repeat(8, 1fr);
+}

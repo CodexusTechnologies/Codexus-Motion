@@ -5,6 +5,8 @@ import { bitrate, cancelExport, outputSize, QUALITY, RESOLUTIONS, runExport, sup
 import { platformName } from '../engine/platform';
 import { Icon } from './icons';
 import { Seg } from './controls';
+import { autoCaptions, CAPTION_LANGUAGES, CAPTION_MODELS, CAPTION_STYLES } from '../ai/captions';
+import { exportAudioWav } from '../core/tools';
 
 export function ExportDialog() {
   const open = useStore((s) => s.ui.exportOpen);
@@ -100,6 +102,9 @@ export function ExportDialog() {
             <button className="primary big" disabled={dur <= 0} onClick={start}>
               Export now
             </button>
+            <button className="wide" disabled={dur <= 0} onClick={async () => setDone((await exportAudioWav()) || null)}>
+              Export audio only (WAV)
+            </button>
           </>
         )}
       </div>
@@ -130,7 +135,7 @@ export function AboutDialog() {
         <img src="./icon-256.png" alt="Codexus Motion" />
         <h2>Codexus Motion</h2>
         <p className="muted">
-          Version 1.0.0 · {platformName()} · by Codexus Technologies
+          Version 1.1.0 · {platformName()} · by Codexus Technologies
         </p>
         <h4>Keyboard shortcuts</h4>
         <table>
@@ -148,6 +153,79 @@ export function AboutDialog() {
         <button className="primary" onClick={() => store.setUI({ aboutOpen: false })}>
           Close
         </button>
+      </div>
+    </div>
+  );
+}
+
+export function CaptionsDialog() {
+  const open = useStore((s) => s.ui.captionsOpen);
+  const [model, setModel] = useState(CAPTION_MODELS[1].id);
+  const [language, setLanguage] = useState('');
+  const [style, setStyle] = useState(CAPTION_STYLES[0].id);
+  const [status, setStatus] = useState<{ text: string; p?: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!open) return null;
+  const run = async () => {
+    setError(null);
+    setStatus({ text: 'Starting...' });
+    try {
+      const n = await autoCaptions({ model, language, style }, (text, p) => setStatus({ text, p }));
+      store.toast(`${n} captions added to the Captions track`);
+      store.setUI({ captionsOpen: false });
+    } catch (e: any) {
+      setError(e?.message || 'Captions failed');
+    }
+    setStatus(null);
+  };
+  return (
+    <div className="modal-bg" onClick={() => !status && store.setUI({ captionsOpen: false })}>
+      <div className="modal export" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h3>
+            <Icon name="captions" /> Auto captions
+          </h3>
+          {!status && (
+            <button className="icon" onClick={() => store.setUI({ captionsOpen: false })}>
+              <Icon name="close" />
+            </button>
+          )}
+        </header>
+        {status ? (
+          <div className="progress">
+            <div className="ring" style={{ ['--p' as any]: `${(status.p ?? 0) * 360}deg` }}>
+              <b>{status.p !== undefined ? `${Math.round(status.p * 100)}%` : '...'}</b>
+            </div>
+            <p>{status.text}</p>
+            <p className="hint">Speech recognition runs on this device. Your audio is never uploaded.</p>
+          </div>
+        ) : (
+          <>
+            <p className="hint">Codexus Motion listens to the sound on your timeline and writes captions with word timing. The speech model downloads once and is then kept on this device.</p>
+            {error && <div className="err">{error}</div>}
+            <label className="field">
+              <span>Spoken language</span>
+              <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                {CAPTION_LANGUAGES.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Quality</span>
+              <Seg value={model} options={CAPTION_MODELS.map((m) => ({ id: m.id, label: `${m.name} · ${m.size}` }))} onChange={setModel} />
+            </label>
+            <label className="field">
+              <span>Caption style</span>
+              <Seg value={style} options={CAPTION_STYLES.map((m) => ({ id: m.id, label: m.name }))} onChange={setStyle} />
+            </label>
+            <button className="primary big" onClick={run}>
+              Create captions
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

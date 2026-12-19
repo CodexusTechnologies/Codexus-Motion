@@ -1,7 +1,7 @@
 {
   "name": "codexus-motion",
   "productName": "Codexus Motion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Codexus Motion by Codexus Technologies. A professional video editor for Windows, macOS, Android, iOS, HarmonyOS and the web.",
   "author": {
     "name": "Codexus Technologies",
@@ -22,9 +22,11 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "mobile:sync": "npm run build && npx cap sync",
-    "harmony:sync": "vite build --mode harmony"
+    "harmony:sync": "vite build --mode harmony",
+    "test": "node tests/e2e.mjs",
+    "postinstall": "node scripts/copy-ai-assets.mjs",
+    "prebuild": "node scripts/copy-ai-assets.mjs"
   },
-  "dependencies": {},
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
@@ -32,11 +34,14 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/share": "^9.0.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "puppeteer-core": "^26.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",

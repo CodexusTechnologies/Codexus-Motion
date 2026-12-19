@@ -64,10 +64,15 @@ function Gizmo({ w, h }: { w: number; h: number }) {
     measure.font = `${s.italic ? 'italic ' : ''}${s.weight} ${size}px ${s.font}`;
     bw = Math.max(...lines.map((l) => measure.measureText(l).width)) + size * 0.6;
     bh = lines.length * size * 1.18 + size * 0.4;
+  } else if (sel.kind === 'shape' && sel.shape) {
+    const u = Math.min(w, h) / 1080;
+    bw = sel.shape.w * u;
+    bh = sel.shape.h * u;
   } else if (sel.mediaId && sel.fit === 'contain') {
     const m = store.media[sel.mediaId];
     if (m?.width) {
-      const ar = m.width / m.height;
+      const k = sel.crop || { l: 0, t: 0, r: 0, b: 0 };
+      const ar = (m.width * (1 - k.l - k.r)) / Math.max(1, m.height * (1 - k.t - k.b));
       if (ar > P.width / P.height) bh = w / ar;
       else bw = h * ar;
     }

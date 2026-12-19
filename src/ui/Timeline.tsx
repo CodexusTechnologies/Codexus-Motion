@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as mediaMod from '../core/media';
 import { exportSnapshot } from '../engine/exporter';
+import { freezeFrame, startVoiceover, stopVoiceover } from '../core/tools';
 import { accepts, store, useStore, useTime, PEAKS_PER_SEC } from '../core/store';
 import type { Clip, Track } from '../core/types';
 import { clamp, formatShort } from '../core/utils';
@@ -15,6 +16,7 @@ export function TimelineToolbar() {
   const snap = useStore((s) => s.ui.snap);
   const magnetic = useStore((s) => s.project.magnetic);
   const pps = useStore((s) => s.ui.pps);
+  const recording = useStore((s) => s.ui.recording);
   return (
     <div className="tl-toolbar">
       <button className="icon" title="Split at playhead (S)" onClick={() => store.split()}>
@@ -32,7 +34,23 @@ export function TimelineToolbar() {
       <button className="icon" title="Keyframe at playhead (K)" disabled={!sel} onClick={() => sel && store.toggleKeyframe(sel)}>
         <Icon name="diamond" />
       </button>
-      <button className="icon hide-sm" title="Freeze frame snapshot (PNG)" onClick={async () => store.toast(await exportSnapshot())}>
+      <button className="icon" title="Freeze frame" onClick={() => freezeFrame()}>
+        <Icon name="freeze" />
+      </button>
+      <button
+        className={`icon ${recording ? 'rec' : ''}`}
+        title={recording ? 'Stop voiceover' : 'Record voiceover'}
+        onClick={async () => {
+          try {
+            recording ? await stopVoiceover() : await startVoiceover();
+          } catch (e: any) {
+            store.toast(e?.message || 'Microphone not available');
+          }
+        }}
+      >
+        <Icon name="mic" />
+      </button>
+      <button className="icon hide-sm" title="Save current frame as PNG" onClick={async () => store.toast(await exportSnapshot())}>
         <Icon name="camera" />
       </button>
       <span className="sep" />
@@ -264,6 +282,7 @@ function ClipView({ clip, pps, track }: { clip: Clip; pps: number; track: Track 
     const orig = { ...clip };
     const maxSrc = store.mediaDuration(clip);
     let started = false;
+    let rawCentre = orig.start + orig.duration / 2;
     const tol = 8 / pps;
     const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - x0) / pps;
@@ -276,11 +295,14 @@ function ClipView({ clip, pps, track }: { clip: Clip; pps: number; track: Track 
         clip.id,
         (c) => {
           if (mode === 'move') {
+            rawCentre = orig.start + dx + orig.duration / 2;
             let s = Math.max(0, orig.start + dx);
             if (store.ui.snap) {
               const a = snapTime(s, clip.id, tol);
               const b = snapTime(s + c.duration, clip.id, tol) - c.duration;
-              s = Math.abs(a - s) <= Math.abs(b - s) ? a : b;
+              const da = Math.abs(a - s) > 1e-6 ? Math.abs(a - s) : Infinity;
+              const db = Math.abs(b - s) > 1e-6 ? Math.abs(b - s) : Infinity;
+              if (da !== Infinity || db !== Infinity) s = da <= db ? a : b;
             }
             c.start = Math.max(0, s);
             // vertical move between compatible tracks
@@ -316,7 +338,22 @@ function ClipView({ clip, pps, track }: { clip: Clip; pps: number; track: Track 
       // resolve overlaps on free tracks
       const c = store.project.clips.find((x) => x.id === clip.id);
       const tr = c && store.track(c.trackId);
-      if (c && tr && (tr.kind !== 'video' || !store.project.magnetic)) {
+      if (c && tr && tr.kind === 'video' && store.project.magnetic && mode === 'move') {
+        // magnetic main track: insert where the clip's centre was dropped
+        const centre = rawCentre;
+        const others = store.project.clips.filter((x) => x.trackId === c.trackId && x.id !== c.id).sort((a, b) => a.start - b.start);
+        let idx = others.findIndex((o) => centre < o.start + o.duration / 2);
+        if (idx < 0) idx = others.length;
+        const order = [...others.slice(0, idx), c, ...others.slice(idx)].map((x) => x.id);
+        store.update((pr) => {
+          let t = 0;
+          for (const id of order) {
+            const x = pr.clips.find((k) => k.id === id)!;
+            x.start = t;
+            t += x.duration;
+          }
+        }, false);
+      } else if (c && tr && (tr.kind !== 'video' || !store.project.magnetic)) {
         const s = store.freeSpot(store.project, c.trackId, c.start, c.duration, c.id);
         if (s !== c.start) store.patchClip(c.id, (x) => (x.start = s), false);
       }
@@ -350,6 +387,7 @@ function ClipView({ clip, pps, track }: { clip: Clip; pps: number; track: Track 
       <span className="clabel">
         {clip.kind === 'text' ? <Icon name="text" size={11} /> : null}
         {clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}
+        {clip.removeBg && <em>AI</em>}
         {clip.speed !== 1 && <em>{clip.speed}x</em>}
         {clip.look !== 'none' && <em>FX</em>}
       </span>

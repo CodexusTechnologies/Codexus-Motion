@@ -140,3 +140,5 @@ export async function exportSnapshot() {
   const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
   return saveBlob(blob, `${store.project.name || 'Frame'} frame.png`);
 }
+
+(window as any).__cxmExporter = { supportedFormats, runExport, exportSnapshot, cancelExport };

@@ -66,11 +66,34 @@ Open **Transitions**, select a clip and choose how it enters and leaves. **Apply
 
 The **Audio** tab controls volume, mute and fades. **Extract audio** moves the sound of a video to its own track so you can edit it separately. The **Speed** tab changes playback speed from 0.1x to 8x.
 
-## 10. Export
+## 10. AI captions
+
+Open **Text** and press **Auto captions**. Choose the spoken language (or automatic), a quality level and a caption style, then press **Create captions**. The first time, the speech model downloads; after that everything runs on your device. Captions appear on a new **Captions** track. Click any caption to fix a word or restyle it; **Highlight spoken word** controls the karaoke color.
+
+## 11. Remove background, effects and masks
+
+* **Remove background:** select a video or photo, open **Cutout** and switch on **Remove background**. Put the clip on an overlay track above your new background.
+* **Effects:** open the **Effects** tab on the left for one tap presets, or the **Effects** tab in the inspector for sliders.
+* **Masks:** open **Mask**, pick a shape and adjust position, size, feather and rotation. **Invert** keeps the outside instead.
+* **Crop:** open **Crop** for sliders and ratio presets. Mirror, flip and rotate 90° are in **Transform**.
+
+## 12. Stickers and shapes
+
+Open **Stickers** and tap a sticker or shape. It appears at the playhead; drag it on the preview to place it and use the **Shape** tab to change fill, outline and size.
+
+## 13. Voiceover and audio tools
+
+Press the microphone button in the timeline toolbar or **Record voiceover** in the **Audio** tab. Your edit plays while you speak; press again to stop and the recording lands on a Voiceover track with voice enhancement switched on. In the **Audio** tab of the inspector you can switch on **Enhance voice** and **Reduce noise**, choose a voice effect, and press **Detect beats** to place markers on the music.
+
+## 14. Freeze frame and styles
+
+Place the playhead over a video and press the freeze button in the toolbar to hold that frame for 2 seconds. To reuse a look, select a clip, press the copy style button at the top of the inspector (or `Ctrl + Alt + C`), select another clip and paste (`Ctrl + Alt + V`).
+
+## 15. Export
 
 Press **Export**, choose resolution, frame rate, quality and format, then press **Export now**. Keep the window open while the video renders. On a computer you choose where to save; on a phone the video is saved in Documents and the share sheet opens so you can keep it in your gallery or send it.
 
-The camera button in the timeline toolbar saves the current frame as a PNG image, perfect for thumbnails.
+The camera button in the timeline toolbar saves the current frame as a PNG image, perfect for thumbnails. **Export audio only** in the export window saves the full mix as a WAV file.
 
 ## Projects on several devices
 

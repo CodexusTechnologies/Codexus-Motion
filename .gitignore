@@ -21,3 +21,4 @@ harmonyos/local.properties
 *.keystore
 *.p12
 *.mobileprovision
+public/ai/

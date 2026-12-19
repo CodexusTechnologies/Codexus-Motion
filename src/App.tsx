@@ -7,7 +7,7 @@ import { LeftPanel, TABS } from './ui/LeftPanel';
 import { Preview, Transport } from './ui/Preview';
 import { Timeline, TimelineToolbar } from './ui/Timeline';
 import { Inspector } from './ui/Inspector';
-import { AboutDialog, ExportDialog } from './ui/Dialogs';
+import { AboutDialog, CaptionsDialog, ExportDialog } from './ui/Dialogs';
 import { Icon } from './ui/icons';
 
 function useMobile() {
@@ -44,6 +44,12 @@ export function App() {
       } else if (mod && k === 'y') {
         e.preventDefault();
         store.redo();
+      } else if (mod && e.altKey && k === 'c') {
+        e.preventDefault();
+        store.copyStyle();
+      } else if (mod && e.altKey && k === 'v') {
+        e.preventDefault();
+        store.pasteStyle();
       } else if (mod && k === 'd') {
         e.preventDefault();
         store.duplicateSelected();
@@ -135,6 +141,7 @@ export function App() {
       {toast && <div className="toast">{toast}</div>}
       <ExportDialog />
       <AboutDialog />
+      <CaptionsDialog />
     </div>
   );
 }

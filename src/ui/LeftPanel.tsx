@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { store, useStore } from '../core/store';
-import { BACKGROUNDS, LOOKS, TEXT_PRESETS, TRANSITIONS } from '../core/presets';
+import { BACKGROUNDS, EFFECT_PRESETS, LOOKS, SHAPES, STICKERS, TEXT_PRESETS, TRANSITIONS } from '../core/presets';
+import { DEFAULT_EFFECTS } from '../core/store';
+import { beatMarkers, exportAudioWav, startVoiceover, stopVoiceover } from '../core/tools';
 import { importFiles, pickFiles } from '../core/media';
 import type { LeftTab, MediaItem } from '../core/types';
 import { formatBytes, formatShort } from '../core/utils';
@@ -8,7 +10,10 @@ import { Icon } from './icons';
 
 export const TABS: { id: LeftTab; label: string; icon: string }[] = [
   { id: 'media', label: 'Media', icon: 'media' },
+  { id: 'audio', label: 'Audio', icon: 'audio' },
   { id: 'text', label: 'Text', icon: 'text' },
+  { id: 'stickers', label: 'Stickers', icon: 'sticker' },
+  { id: 'effects', label: 'Effects', icon: 'sparkle' },
   { id: 'looks', label: 'Filters', icon: 'looks' },
   { id: 'transitions', label: 'Transitions', icon: 'transitions' },
   { id: 'backgrounds', label: 'Colors', icon: 'backgrounds' },
@@ -30,7 +35,10 @@ export function LeftPanel({ mobile = false }: { mobile?: boolean }) {
       )}
       <div className="left-body">
         {tab === 'media' && <MediaTab />}
+        {tab === 'audio' && <AudioTab />}
         {tab === 'text' && <TextTab />}
+        {tab === 'stickers' && <StickersTab />}
+        {tab === 'effects' && <EffectsTab />}
         {tab === 'looks' && <LooksTab />}
         {tab === 'transitions' && <TransitionsTab />}
         {tab === 'backgrounds' && <BackgroundsTab />}
@@ -136,6 +144,13 @@ function Wave({ peaks }: { peaks?: number[] }) {
 function TextTab() {
   return (
     <div className="preset-tab">
+      <button className="import ai" onClick={() => store.setUI({ captionsOpen: true })}>
+        <Icon name="captions" size={22} />
+        <div>
+          <b>Auto captions</b>
+          <small>AI turns speech into timed, styled captions</small>
+        </div>
+      </button>
       <button className="import" onClick={() => store.addText()}>
         <Icon name="text" size={22} />
         <div>
@@ -256,6 +271,106 @@ function BackgroundsTab() {
           <button key={c} style={{ background: c }} onClick={() => store.addColor(c)} title={`Add ${c} clip`} />
         ))}
       </div>
+    </div>
+  );
+}
+
+function AudioTab() {
+  const recording = useStore((s) => s.ui.recording);
+  const sel = useStore((s) => s.selected);
+  const audio = useStore((s) => Object.values(s.media).filter((m) => m.kind === 'audio'));
+  return (
+    <div className="preset-tab">
+      <button
+        className={`import ${recording ? 'rec' : ''}`}
+        onClick={async () => {
+          try {
+            recording ? await stopVoiceover() : await startVoiceover();
+          } catch (e: any) {
+            store.toast(e?.message || 'Microphone not available');
+          }
+        }}
+      >
+        <Icon name="mic" size={22} />
+        <div>
+          <b>{recording ? 'Stop recording' : 'Record voiceover'}</b>
+          <small>{recording ? 'Recording... your edit is playing' : 'Narrate over your video from the playhead'}</small>
+        </div>
+      </button>
+      <button className="import" onClick={() => pickFiles(false)}>
+        <Icon name="audio" size={22} />
+        <div>
+          <b>Add music or sound</b>
+          <small>MP3, WAV, M4A, AAC, OGG and FLAC</small>
+        </div>
+      </button>
+      <h5>Beat sync</h5>
+      <p className="hint">{sel && (sel.kind === 'audio' || sel.kind === 'video') ? `Find the beats in ${sel.name} and place markers on them. Clips then snap to the music.` : 'Select a music clip on the timeline to find its beats.'}</p>
+      <button className="wide" disabled={!sel || (sel.kind !== 'audio' && sel.kind !== 'video')} onClick={() => sel && beatMarkers(sel.id)}>
+        Detect beats
+      </button>
+      <button className="wide" onClick={() => store.update((p) => (p.markers = []))}>
+        Clear all markers
+      </button>
+      <h5>Audio in this project</h5>
+      {audio.length === 0 && <p className="hint">No audio files yet.</p>}
+      <div className="grid">
+        {audio.map((m) => (
+          <MediaCard key={m.id} m={m} />
+        ))}
+      </div>
+      <h5>Export</h5>
+      <button className="wide" onClick={async () => store.toast((await exportAudioWav()) || '')}>
+        Export audio as WAV
+      </button>
+    </div>
+  );
+}
+
+function StickersTab() {
+  return (
+    <div className="preset-tab">
+      <h5>Stickers</h5>
+      <div className="stickers">
+        {STICKERS.map((e) => (
+          <button key={e} onClick={() => store.addText({ content: e, size: 220, shadow: false, strokeWidth: 0, anim: 'pop', weight: 400 }, 0.4)} title="Add sticker">
+            {e}
+          </button>
+        ))}
+      </div>
+      <h5>Shapes</h5>
+      <div className="shapes">
+        {SHAPES.map((sh) => (
+          <button key={sh.type} onClick={() => store.addShape({ type: sh.type, h: sh.type === 'line' ? 60 : sh.type === 'arrow' ? 220 : 360, w: sh.type === 'line' || sh.type === 'arrow' ? 520 : 360 })} title={`Add ${sh.name}`}>
+            <i className={`shp shp-${sh.type}`} />
+            <span>{sh.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EffectsTab() {
+  const sel = useStore((s) => s.selected);
+  const usable = sel && (sel.kind === 'video' || sel.kind === 'image');
+  return (
+    <div className="preset-tab">
+      <p className="hint">{usable ? `Applying to: ${sel!.name}` : 'Select a video or image clip, then pick an effect.'}</p>
+      <div className="trgrid">
+        {EFFECT_PRESETS.map((fx) => (
+          <button
+            key={fx.id}
+            disabled={!usable}
+            className={usable && JSON.stringify({ ...DEFAULT_EFFECTS, ...fx.effects }) === JSON.stringify(sel!.effects) ? 'on' : ''}
+            onClick={() => sel && store.patchClip(sel.id, (c) => (c.effects = { ...DEFAULT_EFFECTS, ...fx.effects }))}
+          >
+            <b>{fx.icon}</b>
+            <span>{fx.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className="hint">Fine tune each effect in the Effects tab of the inspector.</p>
     </div>
   );
 }

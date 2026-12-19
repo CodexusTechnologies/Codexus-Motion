@@ -1,5 +1,5 @@
 export type TrackKind = 'video' | 'overlay' | 'text' | 'audio';
-export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color';
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'shape';
 export type MediaKind = 'video' | 'image' | 'audio';
 
 export interface MediaItem {
@@ -63,6 +63,10 @@ export interface TextStyle {
   align: CanvasTextAlign;
   anim: TextAnim;
   italic: boolean;
+  /** Word timings for captions, seconds from clip start */
+  words?: { w: string; s: number; e: number }[];
+  /** Colour used for the word being spoken ('' = no highlight) */
+  highlight?: string;
 }
 
 export interface Chroma {
@@ -73,6 +77,52 @@ export interface Chroma {
 }
 
 export type Fit = 'contain' | 'cover' | 'stretch';
+
+export interface Crop {
+  l: number; // fractions of the source cut from each side
+  t: number;
+  r: number;
+  b: number;
+}
+
+export interface Effects {
+  shake: number; // 0..1
+  rgbSplit: number; // 0..1
+  glitch: number; // 0..1
+  grain: number; // 0..1
+  pixelate: number; // 0..1
+  invert: number; // 0..1
+  sharpen: number; // 0..1
+}
+
+export type MaskType = 'none' | 'circle' | 'rect' | 'linear' | 'mirror' | 'heart' | 'star';
+export interface Mask {
+  type: MaskType;
+  x: number; // centre, fraction of clip width (0.5 = middle)
+  y: number;
+  w: number; // size, fraction of clip
+  h: number;
+  feather: number; // 0..1
+  invert: boolean;
+  rotation: number;
+}
+
+export type AudioPreset = 'none' | 'echo' | 'hall' | 'radio' | 'telephone' | 'underwater' | 'megaphone';
+export interface AudioFx {
+  enhance: boolean;
+  denoise: boolean;
+  preset: AudioPreset;
+}
+
+export type ShapeType = 'rect' | 'rounded' | 'circle' | 'triangle' | 'star' | 'heart' | 'arrow' | 'line';
+export interface ShapeStyle {
+  type: ShapeType;
+  fill: string;
+  stroke: string;
+  strokeWidth: number;
+  w: number; // px at 1080
+  h: number;
+}
 export type Blend = 'source-over' | 'screen' | 'multiply' | 'overlay' | 'lighten' | 'darken' | 'difference';
 
 export interface Clip {
@@ -100,6 +150,14 @@ export interface Clip {
   text?: TextStyle;
   color?: string;
   chroma: Chroma;
+  crop: Crop;
+  flipH: boolean;
+  flipV: boolean;
+  effects: Effects;
+  mask: Mask;
+  removeBg: boolean;
+  audioFx: AudioFx;
+  shape?: ShapeStyle;
 }
 
 export interface Track {
@@ -125,4 +183,4 @@ export interface Project {
   version: number;
 }
 
-export type LeftTab = 'media' | 'text' | 'looks' | 'transitions' | 'backgrounds';
+export type LeftTab = 'media' | 'audio' | 'text' | 'stickers' | 'effects' | 'looks' | 'transitions' | 'backgrounds';

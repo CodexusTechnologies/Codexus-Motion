@@ -43,6 +43,16 @@ const P: Record<string, string> = {
   image: 'M4 4h16v16H4zM4 16l5-5 5 5 2-2 4 4M15 8h.01',
   video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  mic: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3',
+  captions: 'M3 5h18v14H3zM7 11h4M13 11h4M7 15h10',
+  sticker: 'M12 3a9 9 0 109 9h-6a3 3 0 01-3-3zM14 3.3A9 9 0 0120.7 10H15a1 1 0 01-1-1zM9 10h.01M15 14c-.8 1-1.8 1.5-3 1.5S9.8 15 9 14',
+  sparkle: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4',
+  crop: 'M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14',
+  mask: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18',
+  flipH: 'M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z',
+  flipV: 'M3 12h18M7 8l5-5 5 5zM7 16l5 5 5-5z',
+  freeze: 'M12 2v20M4.9 4.9l14.2 14.2M2 12h20M4.9 19.1L19.1 4.9',
+  paste: 'M9 4h6v3H9zM6 6h2M16 6h2v15H6V6',
 };
 
 export function Icon({ name, size = 18, ...rest }: { name: keyof typeof P | string; size?: number } & SVGProps<SVGSVGElement>) {

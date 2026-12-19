@@ -20,6 +20,11 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 export async function saveBlob(blob: Blob, filename: string): Promise<string> {
+  const hook = (window as any).__cxmSaveHook;
+  if (hook) {
+    hook(blob, filename);
+    return `Saved ${filename}`;
+  }
   if (isNative()) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');

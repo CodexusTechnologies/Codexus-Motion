@@ -3,12 +3,16 @@ import { store, transformAt } from '../core/store';
 import type { Clip, Project, Track, Transform } from '../core/types';
 import { clamp, easeOutBack } from '../core/utils';
 import { GLFX } from './glfx';
+import { buildFxChain, fxKey, type FxChain } from './audiofx';
+import { maskFor } from '../ai/segmentation';
 
 type El = HTMLVideoElement | HTMLAudioElement;
 
 interface Voice {
   el: El;
   gain?: GainNode;
+  src?: MediaElementAudioSourceNode;
+  fx?: FxChain;
   url: string;
 }
 
@@ -55,13 +59,35 @@ class Engine {
   private route(v: Voice) {
     if (!this.audio || v.gain) return;
     try {
-      const src = this.audio.createMediaElementSource(v.el);
+      v.src = this.audio.createMediaElementSource(v.el);
       v.gain = this.audio.createGain();
-      src.connect(v.gain);
+      v.src.connect(v.gain);
       v.gain.connect(this.master!);
     } catch {
       /* element already routed */
     }
+  }
+
+  /** Insert or update the voice effect chain for a clip (enhance, denoise, echo...). */
+  private applyFx(v: Voice, c: Clip) {
+    if (!this.audio || !v.gain) return;
+    const fx = c.audioFx;
+    const want = fx.enhance || fx.denoise || fx.preset !== 'none' ? fxKey(fx) : '';
+    const have = v.fx?.key || '';
+    if (want === have) return;
+    v.gain.disconnect();
+    v.fx?.output.disconnect();
+    v.fx = undefined;
+    if (want) {
+      v.fx = buildFxChain(this.audio, fx);
+      v.gain.connect(v.fx.input);
+      v.fx.output.connect(this.master!);
+    } else v.gain.connect(this.master!);
+  }
+
+  videoFor(clipId: string): HTMLVideoElement | undefined {
+    const v = this.voices.get(clipId)?.el;
+    return v instanceof HTMLVideoElement ? v : undefined;
   }
 
   private voice(c: Clip): Voice | null {
@@ -156,6 +182,7 @@ class Engine {
       const el = v.el;
       const target = c.in + Math.max(0, t - c.start) * c.speed;
       const vol = this.volumeAt(c, t, tr);
+      this.applyFx(v, c);
       if (v.gain) v.gain.gain.value = vol;
       else el.volume = clamp(vol, 0, 1);
       if (active && playing) {
@@ -182,7 +209,7 @@ class Engine {
     }
   }
 
-  private volumeAt(c: Clip, t: number, tr?: Track) {
+  volumeAt(c: Clip, t: number, tr?: Track) {
     if (c.muted || tr?.muted) return 0;
     let v = c.volume;
     const lt = t - c.start;
@@ -257,20 +284,25 @@ class Engine {
     return s;
   }
 
+  private layer: HTMLCanvasElement | null = null;
+
   private drawClip(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, c: Clip) {
     const tf: Transform = transformAt(c, t);
     const tr = this.transitionState(c, t);
     const unit = Math.min(W, H) / 1080;
+    const masked = c.mask && c.mask.type !== 'none' && c.kind !== 'text';
 
     let src: CanvasImageSource | null = null;
     let sw = W,
       sh = H;
+    let srcTime = 0;
     if (c.kind === 'video') {
       const v = this.voices.get(c.id)?.el as HTMLVideoElement | undefined;
       if (!v || v.readyState < 2) return;
       src = v;
       sw = v.videoWidth;
       sh = v.videoHeight;
+      srcTime = v.currentTime;
     } else if (c.kind === 'image' && c.mediaId) {
       const i = this.image(c.mediaId);
       if (!i) return;
@@ -278,26 +310,57 @@ class Engine {
       sw = i.naturalWidth;
       sh = i.naturalHeight;
     }
+    const cr = c.crop || { l: 0, t: 0, r: 0, b: 0 };
+    const cw = sw * Math.max(0.02, 1 - cr.l - cr.r);
+    const ch = sh * Math.max(0.02, 1 - cr.t - cr.b);
 
-    ctx.save();
-    ctx.globalAlpha = clamp(tf.opacity * tr.alpha, 0, 1);
-    ctx.globalCompositeOperation = c.blend || 'source-over';
-    ctx.translate(tf.x * W + tr.dx * W, tf.y * H + tr.dy * H);
-    ctx.rotate(((tf.rotation + tr.rot) * Math.PI) / 180);
-    const sc = tf.scale * tr.scale;
-    ctx.scale(sc, sc);
+    // a clip with a shape mask is drawn on its own layer first
+    let target = ctx;
+    if (masked) {
+      if (!this.layer) this.layer = document.createElement('canvas');
+      if (this.layer.width !== W || this.layer.height !== H) {
+        this.layer.width = W;
+        this.layer.height = H;
+      }
+      target = this.layer.getContext('2d')!;
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.clearRect(0, 0, W, H);
+    }
+
+    target.save();
+    if (!masked) {
+      target.globalAlpha = clamp(tf.opacity * tr.alpha, 0, 1);
+      target.globalCompositeOperation = c.blend || 'source-over';
+    }
+    let jx = 0,
+      jy = 0,
+      jr = 0;
+    const sk = c.effects?.shake || 0;
+    if (sk > 0) {
+      const n = (k: number) => Math.sin(t * 37.1 * k) * Math.cos(t * 23.7 + k * 3.1);
+      jx = n(1) * sk * 0.025;
+      jy = n(2) * sk * 0.025;
+      jr = n(3) * sk * 2.5;
+    }
+    target.translate((tf.x + tr.dx + jx) * W, (tf.y + tr.dy + jy) * H);
+    target.rotate(((tf.rotation + tr.rot + jr) * Math.PI) / 180);
+    const sc = tf.scale * tr.scale * (sk > 0 ? 1 + sk * 0.04 : 1);
+    target.scale(sc * (c.flipH ? -1 : 1), sc * (c.flipV ? -1 : 1));
 
     if (c.kind === 'text' && c.text) {
-      this.drawText(ctx, c, t, unit, tr.wipe);
-      ctx.restore();
+      this.drawText(target, c, t, unit, tr.wipe);
+      target.restore();
       return;
     }
 
     // base size
     let dw = W,
       dh = H;
-    if (c.kind !== 'color') {
-      const ar = sw / Math.max(1, sh);
+    if (c.kind === 'shape' && c.shape) {
+      dw = c.shape.w * unit;
+      dh = c.shape.h * unit;
+    } else if (c.kind !== 'color') {
+      const ar = cw / Math.max(1, ch);
       const car = W / H;
       if (c.fit === 'contain') {
         if (ar > car) dh = W / ar;
@@ -308,33 +371,52 @@ class Engine {
       }
     }
     if (tr.wipe < 1) {
-      ctx.beginPath();
-      ctx.rect(-dw / 2, -dh / 2, dw * tr.wipe, dh);
-      ctx.clip();
+      target.beginPath();
+      target.rect(-dw / 2, -dh / 2, dw * tr.wipe, dh);
+      target.clip();
     }
 
     if (c.kind === 'color') {
-      ctx.fillStyle = c.color || '#000';
-      ctx.fillRect(-dw / 2, -dh / 2, dw, dh);
-      ctx.restore();
-      return;
-    }
-
-    if (src) {
-      const needsFx = !GLFX.neutral(c.filters, c.chroma) || tr.blur > 0;
+      target.fillStyle = c.color || '#000';
+      target.fillRect(-dw / 2, -dh / 2, dw, dh);
+    } else if (c.kind === 'shape' && c.shape) {
+      drawShape(target, c.shape, dw, dh, unit);
+    } else if (src) {
+      const e = c.effects;
+      const bgMask = c.removeBg ? maskFor(c.id, src, srcTime, c.kind === 'image') : null;
+      const needsFx = !GLFX.neutral(c.filters, c.chroma, e, cr, !!bgMask) || tr.blur > 0;
       let drawn = false;
       if (needsFx) {
         if (!this.fx) this.fx = new GLFX();
         const scaleDown = Math.min(1, 1920 / Math.max(dw * sc, 1));
-        const out = this.fx.apply(src as TexImageSource, Math.min(sw, dw * sc * scaleDown), Math.min(sh, dh * sc * scaleDown), c.filters, c.chroma, tr.blur);
+        const out = this.fx.apply(src as TexImageSource, Math.min(cw, dw * sc * scaleDown), Math.min(ch, dh * sc * scaleDown), {
+          filters: c.filters,
+          chroma: c.chroma,
+          effects: e,
+          crop: cr,
+          extraBlur: tr.blur,
+          time: t,
+          mask: bgMask,
+        });
         if (out) {
-          ctx.drawImage(out, -dw / 2, -dh / 2, dw, dh);
+          target.drawImage(out, -dw / 2, -dh / 2, dw, dh);
           drawn = true;
         }
       }
-      if (!drawn) ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+      if (!drawn) target.drawImage(src, cr.l * sw, cr.t * sh, cw, ch, -dw / 2, -dh / 2, dw, dh);
     }
-    ctx.restore();
+
+    if (masked) {
+      applyMask(target, c.mask, dw, dh);
+      target.restore();
+      ctx.save();
+      ctx.globalAlpha = clamp(tf.opacity * tr.alpha, 0, 1);
+      ctx.globalCompositeOperation = c.blend || 'source-over';
+      ctx.drawImage(this.layer!, 0, 0);
+      ctx.restore();
+      return;
+    }
+    target.restore();
   }
 
   private drawText(ctx: CanvasRenderingContext2D, c: Clip, t: number, unit: number, wipe: number) {
@@ -373,7 +455,6 @@ class Engine {
 
     const size = s.size * unit;
     ctx.font = `${s.italic ? 'italic ' : ''}${s.weight} ${size}px ${s.font}`;
-    ctx.textAlign = s.align;
     ctx.textBaseline = 'middle';
     const lines = content.split('\n');
     const lh = size * 1.18;
@@ -392,9 +473,7 @@ class Engine {
       roundRect(ctx, ax - pad, -totalH / 2 - pad * 0.6, maxW + pad * 2, totalH + pad * 1.2, size * 0.25);
       ctx.fill();
     }
-    const lx = s.align === 'left' ? ax : s.align === 'right' ? 0 : 0;
-    lines.forEach((line, i) => {
-      const y = -totalH / 2 + lh * (i + 0.5);
+    const paint = (str: string, x: number, y: number, fill: string) => {
       if (s.shadow) {
         ctx.shadowColor = 'rgba(0,0,0,0.55)';
         ctx.shadowBlur = size * 0.18;
@@ -404,14 +483,160 @@ class Engine {
         ctx.lineJoin = 'round';
         ctx.lineWidth = s.strokeWidth * 2 * unit;
         ctx.strokeStyle = s.stroke;
-        ctx.strokeText(line, lx, y);
+        ctx.strokeText(str, x, y);
         ctx.shadowColor = 'transparent';
       }
-      ctx.fillStyle = s.color;
-      ctx.fillText(line, lx, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(str, x, y);
       ctx.shadowColor = 'transparent';
+    };
+    const karaoke = s.words && s.words.length && s.highlight && s.anim !== 'typewriter';
+    if (!karaoke) {
+      ctx.textAlign = s.align;
+      lines.forEach((line, i) => paint(line, 0, -totalH / 2 + lh * (i + 0.5), s.color));
+      return;
+    }
+    // word by word, the spoken word lights up
+    ctx.textAlign = 'left';
+    const space = ctx.measureText(' ').width;
+    let wi = 0;
+    lines.forEach((line, i) => {
+      const y = -totalH / 2 + lh * (i + 0.5);
+      const lw = widths[i];
+      let x = s.align === 'left' ? ax : s.align === 'right' ? -lw : -lw / 2;
+      for (const token of line.split(' ')) {
+        if (!token) continue;
+        const w = s.words![wi++];
+        const active = w && lt >= w.s && lt < w.e + 0.05;
+        const tw = ctx.measureText(token).width;
+        if (active) {
+          ctx.save();
+          ctx.translate(x + tw / 2, y);
+          ctx.scale(1.08, 1.08);
+          paint(token, -tw / 2, 0, s.highlight!);
+          ctx.restore();
+        } else paint(token, x, y, s.color);
+        x += tw + space;
+      }
     });
   }
+}
+
+function drawShape(ctx: CanvasRenderingContext2D, sh: NonNullable<Clip['shape']>, w: number, h: number, unit: number) {
+  ctx.beginPath();
+  const x = -w / 2,
+    y = -h / 2;
+  switch (sh.type) {
+    case 'rect':
+      ctx.rect(x, y, w, h);
+      break;
+    case 'rounded':
+      roundRect(ctx, x, y, w, h, Math.min(w, h) * 0.18);
+      break;
+    case 'circle':
+      ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+      break;
+    case 'triangle':
+      ctx.moveTo(0, y);
+      ctx.lineTo(w / 2, h / 2);
+      ctx.lineTo(x, h / 2);
+      ctx.closePath();
+      break;
+    case 'star':
+      starPath(ctx, w, h);
+      break;
+    case 'heart':
+      heartPath(ctx, w, h);
+      break;
+    case 'arrow':
+      ctx.moveTo(x, -h * 0.18);
+      ctx.lineTo(w * 0.1, -h * 0.18);
+      ctx.lineTo(w * 0.1, y);
+      ctx.lineTo(w / 2, 0);
+      ctx.lineTo(w * 0.1, h / 2);
+      ctx.lineTo(w * 0.1, h * 0.18);
+      ctx.lineTo(x, h * 0.18);
+      ctx.closePath();
+      break;
+    case 'line':
+      ctx.rect(x, -Math.max(2, h * 0.04), w, Math.max(4, h * 0.08));
+      break;
+  }
+  if (sh.fill && sh.fill !== 'transparent') {
+    ctx.fillStyle = sh.fill;
+    ctx.fill();
+  }
+  if (sh.strokeWidth > 0) {
+    ctx.lineWidth = sh.strokeWidth * unit;
+    ctx.strokeStyle = sh.stroke;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+function starPath(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 0.42 : 1;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const px = Math.cos(a) * (w / 2) * r,
+      py = Math.sin(a) * (h / 2) * r;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function heartPath(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const sx = w / 2,
+    sy = h / 2;
+  ctx.moveTo(0, sy * 0.85);
+  ctx.bezierCurveTo(-sx * 1.2, -sy * 0.05, -sx * 0.6, -sy * 1.05, 0, -sy * 0.45);
+  ctx.bezierCurveTo(sx * 0.6, -sy * 1.05, sx * 1.2, -sy * 0.05, 0, sy * 0.85);
+  ctx.closePath();
+}
+
+/** Keep only the part of the layer inside the mask shape (in clip space). */
+function applyMask(ctx: CanvasRenderingContext2D, m: Clip['mask'], dw: number, dh: number) {
+  ctx.save();
+  ctx.globalCompositeOperation = m.invert ? 'destination-out' : 'destination-in';
+  const cx = (m.x - 0.5) * dw,
+    cy = (m.y - 0.5) * dh;
+  const mw = m.w * dw,
+    mh = m.h * dh;
+  const f = Math.max(0, m.feather) * Math.min(mw, mh) * 0.5;
+  ctx.translate(cx, cy);
+  ctx.rotate((m.rotation * Math.PI) / 180);
+  if (m.type === 'linear' || m.type === 'mirror') {
+    const big = Math.max(dw, dh) * 4;
+    const g = ctx.createLinearGradient(0, -mh / 2 - f, 0, m.type === 'mirror' ? mh / 2 + f : -mh / 2 + f + 1);
+    if (m.type === 'mirror') {
+      const k = f / (mh + 2 * f || 1);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(Math.min(0.49, 2 * k), 'rgba(0,0,0,1)');
+      g.addColorStop(Math.max(0.51, 1 - 2 * k), 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-big, -mh / 2 - f, big * 2, mh + 2 * f);
+    } else {
+      // a line through the mask centre: everything below it stays visible
+      const lf = Math.max(0.5, m.feather * dh * 0.25);
+      const lg = ctx.createLinearGradient(0, -lf, 0, lf);
+      lg.addColorStop(0, 'rgba(0,0,0,0)');
+      lg.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(-big, -lf, big * 2, big);
+    }
+  } else {
+    if (f > 0) ctx.filter = `blur(${f.toFixed(1)}px)`;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    if (m.type === 'circle') ctx.ellipse(0, 0, Math.max(1, mw / 2 - f), Math.max(1, mh / 2 - f), 0, 0, Math.PI * 2);
+    else if (m.type === 'rect') roundRect(ctx, -mw / 2 + f, -mh / 2 + f, Math.max(1, mw - 2 * f), Math.max(1, mh - 2 * f), Math.min(mw, mh) * 0.04);
+    else if (m.type === 'star') starPath(ctx, mw - 2 * f, mh - 2 * f);
+    else if (m.type === 'heart') heartPath(ctx, mw - 2 * f, mh - 2 * f);
+    ctx.fill();
+    ctx.filter = 'none';
+  }
+  ctx.restore();
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -425,3 +650,4 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 export const engine = new Engine();
+(window as any).__cxmEngine = engine;

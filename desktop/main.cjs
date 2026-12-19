@@ -1,6 +1,14 @@
 // Codexus Motion desktop app (Windows, macOS, Linux)
-const { app, BrowserWindow, Menu, shell, dialog, session } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, session, protocol, net } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('url');
+
+const DIST = path.join(__dirname, '..', 'dist');
+
+// Serve the editor from app://codexus so WebAssembly, workers and storage behave like a real website.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
 
 const isMac = process.platform === 'darwin';
 let win;
@@ -26,9 +34,11 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => win.show());
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  win.loadURL('app://codexus/index.html');
 
   // open external links in the system browser
+  // allow the microphone for voiceover recording
+  win.webContents.session.setPermissionRequestHandler((_wc, permission, cb) => cb(['media', 'microphone', 'audioCapture'].includes(permission)));
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
@@ -85,6 +95,13 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   app.setAppUserModelId('tech.codexus.motion');
+
+  protocol.handle('app', (req) => {
+    const { pathname } = new URL(req.url);
+    const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+    if (!file.startsWith(DIST)) return new Response('Not found', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
 
   // Ask where to save every exported video or project file
   session.defaultSession.on('will-download', (_e, item) => {

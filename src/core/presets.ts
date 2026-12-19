@@ -1,4 +1,4 @@
-import type { Filters, TextStyle, TransitionType } from './types';
+import type { Effects, Filters, ShapeType, TextStyle, TransitionType } from './types';
 
 export const DEFAULT_FILTERS: Filters = {
   brightness: 0,
@@ -102,4 +102,30 @@ export const ASPECTS: { id: string; name: string; w: number; h: number; hint: st
   { id: '4:5', name: '4:5', w: 1080, h: 1350, hint: 'Portrait post' },
   { id: '4:3', name: '4:3', w: 1440, h: 1080, hint: 'Classic' },
   { id: '21:9', name: '21:9', w: 2560, h: 1080, hint: 'Cinematic' },
+];
+
+export const EFFECT_PRESETS: { id: string; name: string; icon: string; effects: Partial<Effects> }[] = [
+  { id: 'none', name: 'None', icon: '⦸', effects: {} },
+  { id: 'shake', name: 'Shake', icon: '〰', effects: { shake: 0.6 } },
+  { id: 'glitch', name: 'Glitch', icon: '▚', effects: { glitch: 0.7, rgbSplit: 0.3 } },
+  { id: 'vhs', name: 'VHS', icon: '📼', effects: { grain: 0.45, rgbSplit: 0.35, glitch: 0.25 } },
+  { id: 'rgb', name: 'RGB Split', icon: '◑', effects: { rgbSplit: 0.8 } },
+  { id: 'pixel', name: 'Pixelate', icon: '▦', effects: { pixelate: 0.6 } },
+  { id: 'grain', name: 'Film Grain', icon: '░', effects: { grain: 0.6 } },
+  { id: 'invert', name: 'Invert', icon: '◐', effects: { invert: 1 } },
+  { id: 'sharp', name: 'Sharpen', icon: '◆', effects: { sharpen: 0.7 } },
+  { id: 'earthquake', name: 'Earthquake', icon: '⚡', effects: { shake: 1, glitch: 0.3 } },
+];
+
+export const STICKERS = ['🔥', '❤️', '😂', '😍', '👍', '🎉', '✨', '⭐', '💯', '😎', '🙌', '👏', '💥', '🚀', '🌈', '☀️', '🎵', '📍', '✅', '❌', '👀', '💡', '🎬', '📸', '🏆', '💰', '🥳', '😱', '🤩', '💪', '👉', '👇'];
+
+export const SHAPES: { type: ShapeType; name: string }[] = [
+  { type: 'rect', name: 'Square' },
+  { type: 'rounded', name: 'Rounded' },
+  { type: 'circle', name: 'Circle' },
+  { type: 'triangle', name: 'Triangle' },
+  { type: 'star', name: 'Star' },
+  { type: 'heart', name: 'Heart' },
+  { type: 'arrow', name: 'Arrow' },
+  { type: 'line', name: 'Line' },
 ];

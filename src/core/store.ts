@@ -51,8 +51,27 @@ export function makeClip(kind: ClipKind, trackId: string, start: number, duratio
     transitionIn: { type: 'none', duration: 0.5 },
     transitionOut: { type: 'none', duration: 0.5 },
     chroma: { enabled: false, color: '#00ff00', similarity: 0.18, smoothness: 0.08 },
+    crop: { l: 0, t: 0, r: 0, b: 0 },
+    flipH: false,
+    flipV: false,
+    effects: { ...DEFAULT_EFFECTS },
+    mask: { ...DEFAULT_MASK },
+    removeBg: false,
+    audioFx: { enhance: false, denoise: false, preset: 'none' },
     ...extra,
   };
+}
+
+export const DEFAULT_EFFECTS = { shake: 0, rgbSplit: 0, glitch: 0, grain: 0, pixelate: 0, invert: 0, sharpen: 0 };
+export const DEFAULT_MASK: Clip['mask'] = { type: 'none', x: 0.5, y: 0.5, w: 0.6, h: 0.6, feather: 0.15, invert: false, rotation: 0 };
+
+/** Bring clips saved by older versions up to date. */
+export function normalizeProject(p: Project): Project {
+  p.clips = p.clips.map((c) => {
+    const base = makeClip(c.kind, c.trackId, c.start, c.duration);
+    return { ...base, ...c, crop: { ...base.crop, ...(c.crop || {}) }, effects: { ...base.effects, ...(c.effects || {}) }, mask: { ...base.mask, ...(c.mask || {}) }, audioFx: { ...base.audioFx, ...(c.audioFx || {}) } };
+  });
+  return p;
 }
 
 interface UIState {
@@ -66,6 +85,8 @@ interface UIState {
   toast: string | null;
   inspectorTab: string;
   aboutOpen: boolean;
+  recording: boolean;
+  captionsOpen: boolean;
 }
 
 type Listener = () => void;
@@ -84,6 +105,8 @@ class Store {
     toast: null,
     inspectorTab: 'basic',
     aboutOpen: false,
+    recording: false,
+    captionsOpen: false,
   };
   time = 0;
   version = 0;
@@ -163,7 +186,7 @@ class Store {
     const prev = this.past.pop();
     if (!prev) return;
     this.future.push(JSON.stringify(this.project));
-    this.project = JSON.parse(prev);
+    this.project = normalizeProject(JSON.parse(prev));
     this.emit();
     this.onChange?.();
   }
@@ -171,13 +194,13 @@ class Store {
     const next = this.future.pop();
     if (!next) return;
     this.past.push(JSON.stringify(this.project));
-    this.project = JSON.parse(next);
+    this.project = normalizeProject(JSON.parse(next));
     this.emit();
     this.onChange?.();
   }
 
   loadProject(p: Project) {
-    this.project = p;
+    this.project = normalizeProject(p);
     this.past = [];
     this.future = [];
     this.ui = { ...this.ui, selectedId: null };
@@ -267,18 +290,30 @@ class Store {
     return s;
   }
 
-  addText(style: Partial<typeof BASE_TEXT> = {}, y = 0.5) {
-    let tr = this.firstTrack('text');
-    if (!tr) {
-      this.update((p) => p.tracks.unshift(newTrack('text')));
-      tr = this.firstTrack('text')!;
+  /** A track of this kind that is free at the playhead, creating a new one when all are busy. */
+  trackFreeAt(kind: 'text' | 'overlay', at: number, dur: number): string {
+    const p = this.project;
+    for (const t of p.tracks) {
+      if (t.kind !== kind || t.locked || t.name === 'Captions') continue;
+      if (this.freeSpot(p, t.id, at, dur) === at) return t.id;
     }
+    const n = p.tracks.filter((t) => t.kind === kind).length + 1;
+    const t = newTrack(kind, n);
+    this.update((d) => {
+      if (kind === 'text') d.tracks.unshift(t);
+      else d.tracks.splice(d.tracks.findIndex((x) => x.kind === 'video'), 0, t);
+    });
+    return t.id;
+  }
+
+  addText(style: Partial<typeof BASE_TEXT> = {}, y = 0.5) {
     const text = { ...BASE_TEXT, ...style };
-    const clip = makeClip('text', tr.id, 0, 4, { text, name: text.content });
+    const at = this.time;
+    const tid = this.trackFreeAt('text', at, 4);
+    const clip = makeClip('text', tid, at, 4, { text, name: text.content });
     clip.transform.y = y;
     clip.transitionOut = { type: 'fade', duration: 0.4 };
     this.update((p) => {
-      clip.start = this.freeSpot(p, tr!.id, this.time, 4);
       p.clips.push(clip);
     });
     this.setUI({ selectedId: clip.id, inspectorTab: 'text' });
@@ -414,6 +449,53 @@ class Store {
     this.setUI({ selectedId: copy.id });
   }
 
+  styleClipboard: Partial<Clip> | null = null;
+
+  copyStyle() {
+    const c = this.selected;
+    if (!c) return;
+    this.styleClipboard = structuredClone({
+      filters: c.filters,
+      look: c.look,
+      effects: c.effects,
+      transitionIn: c.transitionIn,
+      transitionOut: c.transitionOut,
+      blend: c.blend,
+      fit: c.fit,
+      audioFx: c.audioFx,
+      text: c.text ? { ...c.text, content: undefined, words: undefined } : undefined,
+    } as any);
+    this.toast('Style copied');
+  }
+
+  pasteStyle() {
+    const c = this.selected;
+    const st = this.styleClipboard;
+    if (!c || !st) return this.toast(st ? 'Select a clip to paste the style onto' : 'Copy a style first');
+    this.patchClip(c.id, (x) => {
+      const { text, ...rest } = structuredClone(st) as any;
+      if (x.kind === 'text' && text && x.text) {
+        const { content, words, ...style } = text;
+        Object.assign(x.text, Object.fromEntries(Object.entries(style).filter(([, v]) => v !== undefined)));
+      }
+      if (x.kind === 'video' || x.kind === 'image') Object.assign(x, { filters: rest.filters, look: rest.look, effects: rest.effects, fit: rest.fit });
+      if (x.kind === 'video' || x.kind === 'audio') x.audioFx = rest.audioFx;
+      Object.assign(x, { transitionIn: rest.transitionIn, transitionOut: rest.transitionOut, blend: rest.blend });
+    });
+    this.toast('Style pasted');
+  }
+
+  addShape(shape: Partial<NonNullable<Clip['shape']>>) {
+    const at = this.time;
+    const tid = this.trackFreeAt('overlay', at, 4);
+    const sh = { type: 'rect' as const, fill: '#f149a7', stroke: '#ffffff', strokeWidth: 0, w: 360, h: 360, ...shape };
+    const clip = makeClip('shape', tid, at, 4, { shape: sh, name: `Shape ${sh.type}`, fit: 'stretch' });
+    this.update((p) => {
+      p.clips.push(clip);
+    });
+    this.setUI({ selectedId: clip.id, inspectorTab: 'shape' });
+  }
+
   setSpeed(id: string, speed: number) {
     this.patchClip(id, (c) => {
       const span = c.duration * c.speed;
@@ -443,7 +525,7 @@ class Store {
 export function accepts(track: TrackKind, kind: ClipKind | 'audio' | 'video' | 'image') {
   if (track === 'audio') return kind === 'audio';
   if (track === 'text') return kind === 'text';
-  return kind === 'video' || kind === 'image' || kind === 'color';
+  return kind === 'video' || kind === 'image' || kind === 'color' || kind === 'shape';
 }
 
 /** Keep the main track gap free, like a magnetic timeline. */
@@ -487,6 +569,7 @@ const pick = (k: Keyframe): Transform => ({ x: k.x, y: k.y, scale: k.scale, rota
 
 export const store = new Store();
 (window as any).__cxm = store;
+(window as any).__cxmTransformAt = transformAt;
 
 export function useStore<T>(sel: (s: Store) => T): T {
   useSyncExternalStore(store.subscribe, () => store.version);

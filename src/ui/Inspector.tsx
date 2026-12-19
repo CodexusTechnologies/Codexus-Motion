@@ -1,6 +1,9 @@
 import { store, transformAt, useStore, useTime } from '../core/store';
-import { ASPECTS, FONTS, LOOKS, TRANSITIONS } from '../core/presets';
-import type { Blend, Clip, Filters, TextAnim, TransitionType } from '../core/types';
+import { ASPECTS, FONTS, LOOKS, SHAPES, TRANSITIONS } from '../core/presets';
+import type { Blend, Clip, Effects, Filters, MaskType, TextAnim, TransitionType } from '../core/types';
+import { AUDIO_PRESETS } from '../engine/audiofx';
+import { beatMarkers, freezeFrame } from '../core/tools';
+import { DEFAULT_EFFECTS, DEFAULT_MASK } from '../core/store';
 import { formatTime } from '../core/utils';
 import { Section, Seg, Slider, Toggle } from './controls';
 import { Icon } from './icons';
@@ -12,13 +15,18 @@ export function Inspector() {
   const tab = useStore((s) => s.ui.inspectorTab);
   if (!sel) return <ProjectSettings />;
 
+  const visual = sel.kind === 'video' || sel.kind === 'image';
   const tabs: { id: string; label: string }[] = [];
   if (sel.kind === 'text') tabs.push({ id: 'text', label: 'Text' });
+  if (sel.kind === 'shape') tabs.push({ id: 'shape', label: 'Shape' });
   if (sel.kind !== 'audio') tabs.push({ id: 'basic', label: 'Transform' });
+  if (visual) tabs.push({ id: 'crop', label: 'Crop' });
   if (sel.kind === 'video' || sel.kind === 'audio') tabs.push({ id: 'audio', label: 'Audio' });
   if (sel.kind === 'video' || sel.kind === 'audio') tabs.push({ id: 'speed', label: 'Speed' });
-  if (sel.kind === 'video' || sel.kind === 'image') tabs.push({ id: 'adjust', label: 'Adjust' });
-  if (sel.kind === 'video' || sel.kind === 'image') tabs.push({ id: 'chroma', label: 'Chroma' });
+  if (visual) tabs.push({ id: 'adjust', label: 'Adjust' });
+  if (visual) tabs.push({ id: 'effects', label: 'Effects' });
+  if (visual) tabs.push({ id: 'chroma', label: 'Cutout' });
+  if (sel.kind !== 'audio' && sel.kind !== 'text') tabs.push({ id: 'mask', label: 'Mask' });
   if (sel.kind !== 'audio') tabs.push({ id: 'anim', label: 'Animate' });
   const active = tabs.find((t) => t.id === tab) ? tab : tabs[0].id;
 
@@ -27,6 +35,12 @@ export function Inspector() {
       <div className="insp-head">
         <span className={`kdot k-${sel.kind}`} />
         <b title={sel.name}>{sel.kind === 'text' ? 'Text clip' : sel.name}</b>
+        <button className="icon" onClick={() => store.copyStyle()} title="Copy style (Ctrl+Alt+C)">
+          <Icon name="copy" size={15} />
+        </button>
+        <button className="icon" onClick={() => store.pasteStyle()} title="Paste style (Ctrl+Alt+V)">
+          <Icon name="paste" size={15} />
+        </button>
         <button className="icon" onClick={() => store.setUI({ selectedId: null })} title="Close">
           <Icon name="close" size={16} />
         </button>
@@ -45,6 +59,10 @@ export function Inspector() {
         {active === 'speed' && <SpeedPanel c={sel} />}
         {active === 'adjust' && <AdjustPanel c={sel} />}
         {active === 'chroma' && <ChromaPanel c={sel} />}
+        {active === 'crop' && <CropPanel c={sel} />}
+        {active === 'effects' && <EffectsPanel c={sel} />}
+        {active === 'mask' && <MaskPanel c={sel} />}
+        {active === 'shape' && <ShapePanel c={sel} />}
         {active === 'anim' && <AnimPanel c={sel} />}
       </div>
     </aside>
@@ -176,6 +194,12 @@ function TextPanel({ c }: { c: Clip }) {
         <Slider label="Stroke" value={s.strokeWidth} min={0} max={20} step={0.5} onChange={(v, r) => set({ strokeWidth: v }, r)} format={(v) => `${v}`} />
         <Toggle label="Shadow" value={s.shadow} onChange={(v) => set({ shadow: v })} />
         <Toggle label="Background box" value={!!s.background} onChange={(v) => set({ background: v ? 'rgba(0,0,0,0.6)' : '' })} />
+        {s.words && s.words.length > 0 && (
+          <div className="row gap">
+            <Toggle label="Highlight spoken word" value={!!s.highlight} onChange={(v) => set({ highlight: v ? '#ffd166' : '' })} />
+            {s.highlight && <input type="color" value={s.highlight} onChange={(e) => set({ highlight: e.target.value }, false)} />}
+          </div>
+        )}
       </Section>
       <Section title="Text animation">
         <div className="anim-grid">
@@ -219,7 +243,20 @@ function TransformPanel({ c }: { c: Clip }) {
           </p>
         )}
       </Section>
-      {c.kind !== 'text' && (
+      <Section title="Flip and rotate">
+        <div className="row gap">
+          <button className={`chip ${c.flipH ? 'on' : ''}`} onClick={() => store.patchClip(c.id, (x) => (x.flipH = !x.flipH))}>
+            Mirror
+          </button>
+          <button className={`chip ${c.flipV ? 'on' : ''}`} onClick={() => store.patchClip(c.id, (x) => (x.flipV = !x.flipV))}>
+            Flip
+          </button>
+          <button className="chip" onClick={() => set({ rotation: ((Math.round(tf.rotation / 90) * 90 + 90 + 180) % 360) - 180 }, true)}>
+            Rotate 90°
+          </button>
+        </div>
+      </Section>
+      {c.kind !== 'text' && c.kind !== 'shape' && (
         <Section title="Layout">
           <Seg
             value={c.fit}
@@ -289,6 +326,22 @@ function AudioPanel({ c }: { c: Clip }) {
         <Slider label="Fade in" value={c.audioFadeIn} min={0} max={Math.min(10, c.duration / 2)} step={0.1} onChange={(v, r) => set((x) => (x.audioFadeIn = v), r)} format={(v) => `${v.toFixed(1)}s`} reset={0} />
         <Slider label="Fade out" value={c.audioFadeOut} min={0} max={Math.min(10, c.duration / 2)} step={0.1} onChange={(v, r) => set((x) => (x.audioFadeOut = v), r)} format={(v) => `${v.toFixed(1)}s`} reset={0} />
       </Section>
+      <Section title="Voice and sound">
+        <Toggle label="Enhance voice" value={c.audioFx.enhance} onChange={(v) => set((x) => (x.audioFx.enhance = v))} />
+        <Toggle label="Reduce noise" value={c.audioFx.denoise} onChange={(v) => set((x) => (x.audioFx.denoise = v))} />
+        <div className="anim-grid">
+          {AUDIO_PRESETS.map((a) => (
+            <button key={a.id} className={c.audioFx.preset === a.id ? 'on' : ''} onClick={() => set((x) => (x.audioFx.preset = a.id))}>
+              {a.name}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Beat sync">
+        <button className="wide" onClick={() => beatMarkers(c.id)}>
+          Detect beats and add markers
+        </button>
+      </Section>
       {c.kind === 'video' && (
         <Section title="Extract">
           <button
@@ -327,6 +380,14 @@ function SpeedPanel({ c }: { c: Clip }) {
         <Slider label="Custom" value={c.speed} min={0.1} max={8} step={0.05} onChange={(v) => store.setSpeed(c.id, Math.round(v * 100) / 100)} format={(v) => `${v.toFixed(2)}x`} reset={1} />
         <p className="hint">Clip length on the timeline: {formatTime(c.duration, store.project.fps)}</p>
       </Section>
+      {c.kind === 'video' && (
+        <Section title="Freeze frame">
+          <p className="hint">Holds the frame under the playhead as a 2 second still.</p>
+          <button className="wide" onClick={() => freezeFrame()}>
+            Freeze frame at playhead
+          </button>
+        </Section>
+      )}
     </>
   );
 }
@@ -385,6 +446,9 @@ function ChromaPanel({ c }: { c: Clip }) {
   const set = (fn: (x: Clip) => void, r = true) => store.patchClip(c.id, fn, r);
   return (
     <>
+      <Section title="Remove background (AI)" right={<Toggle label="" value={c.removeBg} onChange={(v) => set((x) => (x.removeBg = v))} />}>
+        <p className="hint">Cuts out people automatically, no green screen needed. Runs privately on this device. Put the clip on an overlay track above a new background.</p>
+      </Section>
       <Section title="Chroma key" right={<Toggle label="" value={k.enabled} onChange={(v) => set((x) => (x.chroma.enabled = v))} />}>
         <p className="hint">Removes a green or blue screen so the layers underneath show through. Put the keyed clip on an overlay track.</p>
         <div className="row gap">
@@ -416,6 +480,142 @@ function AnimPanel({ c }: { c: Clip }) {
           <Slider label="Duration" value={c[key].duration} min={0.1} max={Math.max(0.2, Math.min(3, c.duration / 2))} step={0.05} onChange={(v, r) => set(key, { duration: v }, r)} format={(v) => `${v.toFixed(2)}s`} />
         </Section>
       ))}
+    </>
+  );
+}
+
+function CropPanel({ c }: { c: Clip }) {
+  const k = c.crop;
+  const set = (p: Partial<Clip['crop']>, r: boolean) => store.patchClip(c.id, (x) => Object.assign(x.crop, p), r);
+  const m = c.mediaId ? store.media[c.mediaId] : undefined;
+  const ratio = (target: number) => {
+    if (!m?.width) return;
+    const src = m.width / m.height;
+    if (src > target) {
+      const cut = (1 - target / src) / 2;
+      set({ l: cut, r: cut, t: 0, b: 0 }, true);
+    } else {
+      const cut = (1 - src / target) / 2;
+      set({ l: 0, r: 0, t: cut, b: cut }, true);
+    }
+  };
+  return (
+    <>
+      <Section title="Crop">
+        <Slider label="Left" value={k.l} min={0} max={0.9 - k.r} onChange={(v, r) => set({ l: v }, r)} format={pct} reset={0} />
+        <Slider label="Right" value={k.r} min={0} max={0.9 - k.l} onChange={(v, r) => set({ r: v }, r)} format={pct} reset={0} />
+        <Slider label="Top" value={k.t} min={0} max={0.9 - k.b} onChange={(v, r) => set({ t: v }, r)} format={pct} reset={0} />
+        <Slider label="Bottom" value={k.b} min={0} max={0.9 - k.t} onChange={(v, r) => set({ b: v }, r)} format={pct} reset={0} />
+      </Section>
+      <Section title="Crop to ratio">
+        <div className="row gap">
+          {[
+            ['Free', 0],
+            ['16:9', 16 / 9],
+            ['9:16', 9 / 16],
+            ['1:1', 1],
+            ['4:5', 4 / 5],
+          ].map(([l, r]) => (
+            <button key={l as string} className="chip" onClick={() => (r ? ratio(r as number) : set({ l: 0, r: 0, t: 0, b: 0 }, true))}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </Section>
+    </>
+  );
+}
+
+function EffectsPanel({ c }: { c: Clip }) {
+  const e = c.effects;
+  const set = (k: keyof Effects) => (v: number, r: boolean) => store.patchClip(c.id, (x) => (x.effects[k] = v), r);
+  return (
+    <>
+      <Section title="Motion">
+        <Slider label="Shake" value={e.shake} min={0} max={1} onChange={set('shake')} format={pct} reset={0} />
+        <Slider label="Glitch" value={e.glitch} min={0} max={1} onChange={set('glitch')} format={pct} reset={0} />
+      </Section>
+      <Section title="Look">
+        <Slider label="RGB split" value={e.rgbSplit} min={0} max={1} onChange={set('rgbSplit')} format={pct} reset={0} />
+        <Slider label="Film grain" value={e.grain} min={0} max={1} onChange={set('grain')} format={pct} reset={0} />
+        <Slider label="Pixelate" value={e.pixelate} min={0} max={1} onChange={set('pixelate')} format={pct} reset={0} />
+        <Slider label="Sharpen" value={e.sharpen} min={0} max={1} onChange={set('sharpen')} format={pct} reset={0} />
+        <Slider label="Invert" value={e.invert} min={0} max={1} onChange={set('invert')} format={pct} reset={0} />
+      </Section>
+      <button className="wide" onClick={() => store.patchClip(c.id, (x) => (x.effects = { ...DEFAULT_EFFECTS }))}>
+        Remove all effects
+      </button>
+    </>
+  );
+}
+
+function MaskPanel({ c }: { c: Clip }) {
+  const m = c.mask;
+  const set = (p: Partial<Clip['mask']>, r = true) => store.patchClip(c.id, (x) => Object.assign(x.mask, p), r);
+  const types: { id: MaskType; label: string }[] = [
+    { id: 'none', label: 'None' },
+    { id: 'circle', label: 'Circle' },
+    { id: 'rect', label: 'Rectangle' },
+    { id: 'linear', label: 'Linear' },
+    { id: 'mirror', label: 'Band' },
+    { id: 'heart', label: 'Heart' },
+    { id: 'star', label: 'Star' },
+  ];
+  return (
+    <>
+      <Section title="Mask shape">
+        <div className="anim-grid">
+          {types.map((t) => (
+            <button key={t.id} className={m.type === t.id ? 'on' : ''} onClick={() => set(t.id === 'none' ? { ...DEFAULT_MASK } : { type: t.id })}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </Section>
+      {m.type !== 'none' && (
+        <Section title="Mask settings" right={<Toggle label="Invert" value={m.invert} onChange={(v) => set({ invert: v })} />}>
+          <Slider label="X" value={m.x} min={0} max={1} step={0.001} onChange={(v, r) => set({ x: v }, r)} format={(v) => `${Math.round((v - 0.5) * 100)}`} reset={0.5} />
+          <Slider label="Y" value={m.y} min={0} max={1} step={0.001} onChange={(v, r) => set({ y: v }, r)} format={(v) => `${Math.round((v - 0.5) * 100)}`} reset={0.5} />
+          <Slider label="Width" value={m.w} min={0.05} max={1.5} onChange={(v, r) => set({ w: v }, r)} format={pct} reset={0.6} />
+          <Slider label="Height" value={m.h} min={0.05} max={1.5} onChange={(v, r) => set({ h: v }, r)} format={pct} reset={0.6} />
+          <Slider label="Feather" value={m.feather} min={0} max={1} onChange={(v, r) => set({ feather: v }, r)} format={pct} reset={0.15} />
+          <Slider label="Rotate" value={m.rotation} min={-180} max={180} step={1} onChange={(v, r) => set({ rotation: v }, r)} format={(v) => `${v}°`} reset={0} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+function ShapePanel({ c }: { c: Clip }) {
+  const sh = c.shape!;
+  const set = (p: Partial<NonNullable<Clip['shape']>>, r = true) => store.patchClip(c.id, (x) => Object.assign(x.shape!, p), r);
+  return (
+    <>
+      <Section title="Shape">
+        <div className="anim-grid">
+          {SHAPES.map((s) => (
+            <button key={s.type} className={sh.type === s.type ? 'on' : ''} onClick={() => set({ type: s.type })}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Style">
+        <div className="colors">
+          <label>
+            Fill <input type="color" value={sh.fill.startsWith('#') ? sh.fill : '#ffffff'} onChange={(e) => set({ fill: e.target.value }, false)} />
+          </label>
+          <label>
+            Outline <input type="color" value={sh.stroke} onChange={(e) => set({ stroke: e.target.value }, false)} />
+          </label>
+          <button className="chip" onClick={() => set({ fill: sh.fill === 'transparent' ? '#f149a7' : 'transparent' })}>
+            {sh.fill === 'transparent' ? 'Fill on' : 'No fill'}
+          </button>
+        </div>
+        <Slider label="Outline" value={sh.strokeWidth} min={0} max={40} step={1} onChange={(v, r) => set({ strokeWidth: v }, r)} format={(v) => `${v}`} reset={0} />
+        <Slider label="Width" value={sh.w} min={10} max={2000} step={1} onChange={(v, r) => set({ w: v }, r)} format={(v) => `${v}`} />
+        <Slider label="Height" value={sh.h} min={10} max={2000} step={1} onChange={(v, r) => set({ h: v }, r)} format={(v) => `${v}`} />
+      </Section>
     </>
   );
 }

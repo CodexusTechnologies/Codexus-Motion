@@ -218,16 +218,21 @@ export function openProjectFile() {
   input.accept = '.cxmotion,application/json';
   input.onchange = async () => {
     const f = input.files?.[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      if (data.app !== 'Codexus Motion') throw new Error();
-      newProjectReset(data.project);
-      for (const m of data.media as MediaItem[]) store.addMedia({ ...m, url: '', missing: true });
-      store.toast('Project opened. Import the original media files to relink them.');
-    } catch {
-      store.toast('This is not a Codexus Motion project file');
-    }
+    if (f) openProjectText(await f.text());
   };
   input.click();
 }
+
+export function openProjectText(text: string) {
+  try {
+    const data = JSON.parse(text);
+    if (data.app !== 'Codexus Motion') throw new Error();
+    newProjectReset(data.project);
+    for (const m of data.media as MediaItem[]) store.addMedia({ ...m, url: '', missing: true });
+    store.toast('Project opened. Import the original media files to relink them.');
+  } catch {
+    store.toast('This is not a Codexus Motion project file');
+  }
+}
+
+(window as any).__cxmMedia = { projectFileBlob, openProjectText, importFile };

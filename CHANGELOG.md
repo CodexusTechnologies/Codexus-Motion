@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.0
+
+New
+* AI auto captions with word by word highlighting, 16 languages, 3 quality levels and 4 caption looks
+* AI background removal that runs offline on the device
+* Video effects: Shake, Glitch, VHS, RGB Split, Pixelate, Film Grain, Invert, Sharpen, Earthquake
+* Masks: Circle, Rectangle, Linear, Band, Heart, Star with feather, rotation and invert
+* Crop with ratio presets, mirror, flip and rotate 90°
+* 32 stickers and 8 shapes
+* Voiceover recording, enhance voice, reduce noise and 6 voice effects
+* Beat detection that adds markers on the music
+* Freeze frame, copy style and paste style
+* Export audio only as WAV
+* New text, stickers and shapes go on a new track when the playhead spot is busy
+
+Fixed
+* Dragging a clip to the very start of the main track now reorders it correctly
+* Snapping now works when only the start edge of a clip is near a marker or edge
+* Desktop app serves its files through a secure app protocol for reliable AI and storage
+
+Quality
+* 36 automated end to end tests run before every release
+
 ## 1.0.0
 
 The first release of Codexus Motion by Codexus Technologies.
