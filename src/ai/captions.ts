@@ -125,7 +125,12 @@ export async function autoCaptions(
     worker!.onerror = (e) => reject(new Error(e.message || 'Speech engine failed to start'));
     worker!.postMessage({ audio, model: opts.model, language: opts.language || null });
   });
-  const words: Word[] = result.chunks.map((c) => ({ w: c.text, s: c.timestamp[0], e: c.timestamp[1] ?? c.timestamp[0] + 0.3 }));
+  // Whisper can stretch the final word to the end of its 30 s window, so keep every word short and inside the audio
+  const words: Word[] = result.chunks.map((c) => {
+    const s = Math.min(c.timestamp[0], dur);
+    const e = Math.min(c.timestamp[1] ?? s + 0.4, s + 1.5, dur);
+    return { w: c.text, s, e: Math.max(e, s + 0.15) };
+  });
   const n = buildCaptionClips(words, opts.style);
   if (!n) throw new Error('No speech was recognised');
   return n;

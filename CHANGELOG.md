@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+Fixed
+* AI captions keep the last word of a recording inside the audio, so the timeline no longer grows past the end
+
 ## 1.1.1
 
 Fixed

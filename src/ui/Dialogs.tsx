@@ -135,7 +135,7 @@ export function AboutDialog() {
         <img src="./icon-256.png" alt="Codexus Motion" />
         <h2>Codexus Motion</h2>
         <p className="muted">
-          Version 1.1.1 · {platformName()} · by Codexus Technologies
+          Version 1.1.2 · {platformName()} · by Codexus Technologies
         </p>
         <h4>Keyboard shortcuts</h4>
         <table>

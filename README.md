@@ -138,6 +138,10 @@ Press **Auto captions** and Codexus Motion listens to your timeline, writes ever
 * **Four caption looks** (Clean, Bold Pop, Boxed, Plain) and every caption stays fully editable: fix a word, change the font, recolor the highlight.
 * **Private:** the speech model runs on your device. Your audio is never uploaded. The model downloads once, the first time you use it.
 
+<img src="docs/images/screenshot-captions-result.png" alt="Captions created by Codexus Motion from a speech recording, with the spoken word highlighted">
+
+Above: a real result. Codexus Motion transcribed a public domain speech recording into six timed caption lines, and the word being spoken (here "not") lights up in yellow.
+
 ### Remove background with AI
 
 Switch on **Remove background** in the **Cutout** tab and people are separated from their surroundings automatically, frame by frame, with no green screen. Drop any video or photo underneath for an instant studio, travel or product backdrop. The AI model ships inside Codexus Motion and works completely offline.
